@@ -7,13 +7,15 @@ import HomeScreen from '../HomeScreen';
 import UserScreen from '../UserScreen';
 import CadastrarPedidoScreen from '../CadastrarPedidos';
 import CadastroScreen from '../CadastroScreen';
+import SplashScreen from '../SplashScreen'; 
+import CatalogoScreen from '../CatalogoScreen';
 
 const Stack = createNativeStackNavigator();
 
 export default function Routes() {
   return (
     <Stack.Navigator
-      initialRouteName="CadastroScreen"
+      initialRouteName="SplashScreen"
       screenOptions={{
         headerStyle: {
           backgroundColor: '#0284C7', 
@@ -26,10 +28,17 @@ export default function Routes() {
         headerTitleAlign: 'center',
       }}
     >
+
+       <Stack.Screen
+        name="SplashScreen"
+        component={SplashScreen}
+         options={{ headerShown: false }}
+      />
+
       <Stack.Screen
         name="CadastroScreen"
         component={CadastroScreen}
-        options={{ title: 'Cadastro de Usuário' }}
+        options={{ headerShown: false }}
       />
 
       <Stack.Screen
@@ -47,11 +56,11 @@ export default function Routes() {
 
       {/* Tela Home com envio do userId para a UserScreen */}
       <Stack.Screen
-        name="Home"
-        component={HomeScreen}
+        name="CatalogoScreen"
+        component={CatalogoScreen}
         options={({ navigation, route }) => {
           // Captura o usuario enviado pela LoginScreen
-          const usuarioLogado = route.params?.usuario;
+          //const usuarioLogado = route.params?.usuario;
 
           return {
             title: 'Painel Principal',

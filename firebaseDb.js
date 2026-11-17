@@ -16,7 +16,7 @@ import {
 // ==========================================
 
 // 1. CADASTRAR USUÁRIO
-export async function cadastrarUsuarioFirestore(nome, email, senha, idade, peso) {
+export async function cadastrarUsuarioFirestore(nome, email, senha) {
   const emailTratado = email.trim().toLowerCase();
 
   // Verifica se o e-mail já existe na coleção 'usuarios'
@@ -26,17 +26,12 @@ export async function cadastrarUsuarioFirestore(nome, email, senha, idade, peso)
   if (!querySnapshot.empty) {
     throw new Error('EMAIL_EXISTS');
   }
-
-  const idadeNum = parseInt(idade, 10) || 0;
-  const pesoNum = parseFloat(peso.toString().replace(',', '.')) || 0;
-
+  
   // Salva na coleção 'usuarios' no Firestore
   return await addDoc(collection(db, 'usuarios'), {
     nome: nome.trim(),
     email: emailTratado,
     senha: senha,
-    idade: idadeNum,
-    peso: pesoNum,
     criadoEm: new Date().toISOString()
   });
 }

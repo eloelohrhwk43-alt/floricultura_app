@@ -81,7 +81,7 @@ const styles = StyleSheet.create({
   },
   botao: {
     height: 48,
-    backgroundColor: '#0284C7',
+    backgroundColor: '#243d38',
     borderRadius: 8,
     justifyContent: 'center',
     alignItems: 'center',
@@ -89,7 +89,7 @@ const styles = StyleSheet.create({
   },
   botaoSair: {
     height: 48,
-    backgroundColor: '#EF4444',
+    backgroundColor: '#f75b5b',
     borderRadius: 8,
     justifyContent: 'center',
     alignItems: 'center',

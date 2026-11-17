@@ -7,7 +7,8 @@ import {
   TouchableOpacity, 
   Alert, 
   ScrollView,
-  ActivityIndicator
+  ActivityIndicator,
+  ImageBackground
 } from 'react-native';
 
 import { cadastrarUsuarioFirestore as cadastrarUsuario } from '../firebaseDb';
@@ -16,13 +17,11 @@ export default function CadastroScreen({ navigation }) {
   const [email, setEmail] = useState('');
   const [senha, setSenha] = useState('');
   const [confirmarSenha, setConfirmarSenha] = useState('');
-  const [idade, setIdade] = useState('');
-  const [peso, setPeso] = useState('');
   const [nome, setNome] = useState('');
   const [salvando, setSalvando] = useState(false);
 
   async function handleCadastro() {
-    if (!email.trim() || !senha.trim() || !nome.trim() || !confirmarSenha.trim() || !idade.trim() || !peso.trim()) {
+    if (!email.trim() || !senha.trim() || !nome.trim() || !confirmarSenha.trim()) {
       Alert.alert('Aviso', 'Por favor, preencha todos os campos.');
       return;
     }
@@ -35,7 +34,7 @@ export default function CadastroScreen({ navigation }) {
     setSalvando(true); // Ativa spinner
 
     try {
-      await cadastrarUsuario(nome, email, senha, idade, peso);
+      await cadastrarUsuario(nome, email, senha);
 
       Alert.alert('Sucesso', 'Conta cadastrada no Firestore com sucesso!', [
         { text: 'Ir para Login', onPress: () => navigation.navigate('Login') }
@@ -53,16 +52,19 @@ export default function CadastroScreen({ navigation }) {
   }
 
   return (
-    <ScrollView contentContainerStyle={styles.scrollContainer}>
-      <Text style={styles.titulo}>Criar Nova Conta</Text>
-      <Text style={styles.subtitulo}>Preencha os dados abaixo para se cadastrar</Text>
+    <ImageBackground
+      source={require('../assets/fundo.jpg')}
+      style={styles.background}
+      resizeMode="cover"
+    >
+      <ScrollView contentContainerStyle={styles.scrollContainer}>
 
-      <View style={styles.card}>
+      <View>
         <Text style={styles.label}>Nome</Text>
         <TextInput
           style={styles.input}
-          placeholder="João"
-          placeholderTextColor="#94A3B8"
+          placeholder="Digite seu nome"
+          placeholderTextColor="#4d4c4c"
           value={nome}
           onChangeText={setNome}
           editable={!salvando}
@@ -71,8 +73,8 @@ export default function CadastroScreen({ navigation }) {
         <Text style={styles.label}>E-mail</Text>
         <TextInput
           style={styles.input}
-          placeholder="exemplo@email.com"
-          placeholderTextColor="#94A3B8"
+          placeholder="Digite seu ...@email.com"
+          placeholderTextColor="#4d4c4c"
           keyboardType="email-address"
           autoCapitalize="none"
           value={email}
@@ -80,33 +82,11 @@ export default function CadastroScreen({ navigation }) {
           editable={!salvando}
         />
 
-        <Text style={styles.label}>Idade</Text>
-        <TextInput
-          style={styles.input}
-          placeholder="Digite a sua idade"
-          placeholderTextColor="#94A3B8"
-          keyboardType="numeric"
-          value={idade}
-          onChangeText={setIdade}
-          editable={!salvando}
-        />
-
-        <Text style={styles.label}>Peso (kg)</Text>
-        <TextInput
-          style={styles.input}
-          placeholder="Ex: 70.5"
-          placeholderTextColor="#94A3B8"
-          keyboardType="decimal-pad"
-          value={peso}
-          onChangeText={setPeso}
-          editable={!salvando}
-        />
-
         <Text style={styles.label}>Senha</Text>
         <TextInput
           style={styles.input}
           placeholder="Crie uma senha"
-          placeholderTextColor="#94A3B8"
+          placeholderTextColor="#4d4c4c"
           secureTextEntry
           value={senha}
           onChangeText={setSenha}
@@ -117,7 +97,7 @@ export default function CadastroScreen({ navigation }) {
         <TextInput
           style={styles.input}
           placeholder="Digite a senha novamente"
-          placeholderTextColor="#94A3B8"
+          placeholderTextColor="#4d4c4c"
           secureTextEntry
           value={confirmarSenha}
           onChangeText={setConfirmarSenha}
@@ -132,7 +112,7 @@ export default function CadastroScreen({ navigation }) {
         disabled={salvando}
       >
         {salvando ? (
-          <ActivityIndicator color="#FFFFFF" size="small" />
+          <ActivityIndicator color="#d39bc2" size="small" />
         ) : (
           <Text style={styles.textoBotao}>CADASTRAR</Text>
         )}
@@ -143,61 +123,68 @@ export default function CadastroScreen({ navigation }) {
         onPress={() => navigation.navigate('Login')}
         disabled={salvando}
       >
-        <Text style={styles.textoBotaoVoltar}>Já tem uma conta? Faça Login</Text>
+        <Text style={styles.textoBotaoVoltar}>Já tem uma conta? Entrar</Text>
       </TouchableOpacity>
-    </ScrollView>
+
+      </ScrollView>
+    </ImageBackground>
   );
 }
 
 const styles = StyleSheet.create({
+  background: {
+    flex: 1,
+  },
   scrollContainer: {
     flexGrow: 1,
-    backgroundColor: '#F8FAFC',
+   
     paddingHorizontal: 16,
-    paddingVertical: 24,
+    paddingVertical: 247,
     justifyContent: 'center',
   },
   titulo: {
     fontSize: 28,
     fontWeight: 'bold',
-    color: '#0F172A',
+    color: '#f50b0b',
     textAlign: 'center',
+    marginTop: 119,
+    marginBottom: 15,
   },
   subtitulo: {
     fontSize: 14,
-    color: '#64748B',
+    color: '#ff0000',
     textAlign: 'center',
-    marginBottom: 24,
-    marginTop: 4,
+    marginBottom: -10,
+    marginTop: -10,
   },
   card: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: '#eb2a2a',
     padding: 20,
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: '#E2E8F0',
+    borderColor: '#ff0000',
     marginBottom: 20,
   },
   label: {
     fontSize: 14,
     fontWeight: '600',
-    color: '#334155',
+    color: '#243d38',
     marginBottom: 6,
   },
   input: {
     height: 48,
-    backgroundColor: '#F8FAFC',
+    backgroundColor: '#e0dfdd',
     borderWidth: 1,
-    borderColor: '#CBD5E1',
+    borderColor: '#aaabad',
     borderRadius: 6,
     paddingHorizontal: 12,
     fontSize: 14,
-    color: '#0F172A',
+    color: '#01040c',
     marginBottom: 16,
   },
   botao: {
     height: 48,
-    backgroundColor: '#0284C7',
+    backgroundColor: '#243d38',
     borderRadius: 8,
     justifyContent: 'center',
     alignItems: 'center',
@@ -207,7 +194,7 @@ const styles = StyleSheet.create({
     opacity: 0.7,
   },
   textoBotao: {
-    color: '#FFFFFF',
+    color: '#ffffff',
     fontSize: 16,
     fontWeight: 'bold',
   },
@@ -217,8 +204,16 @@ const styles = StyleSheet.create({
     marginBottom: 16,
   },
   textoBotaoVoltar: {
-    color: '#0284C7',
+    color: '#243d38',
     fontSize: 14,
     fontWeight: '600',
+  },
+  background: {
+    flex: 1,
+    width: '100%',
+    height: '100%',
+    // Alinha todos os elementos de dentro do background no centro exato da tela
+    justifyContent: 'center',
+    alignItems: 'center',
   },
 });

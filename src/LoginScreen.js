@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { StyleSheet, Text, View, TouchableOpacity, TextInput, Alert } from 'react-native';
+import React, { useState, useEffect } from 'react';
+import { StyleSheet, Text, View, TouchableOpacity, TextInput, Alert, ImageBackground } from 'react-native';
 
 // Importa a função de autenticação tratada para o Firestore
 import { autenticarUsuarioFirestore as buscarUsuario } from '../firebaseDb';
@@ -8,6 +8,14 @@ export default function LoginScreen({ navigation }) {
   // 1. Estados para capturar os dados digitados
   const [email, setEmail] = useState('');
   const [senha, setSenha] = useState('');
+
+  // Configura a cor da barra superior (Header) desta tela
+  useEffect(() => {
+    navigation.setOptions({
+      headerStyle: { backgroundColor: '#243d38' }, // Cor de fundo do topo (verde escuro)
+      headerTintColor: '#FFFFFF', // Cor do texto e da seta de voltar (branco)
+    });
+  }, [navigation]);
 
   // 2. Função de Login com consulta ao Firestore
   async function handleLogin() {
@@ -27,7 +35,7 @@ export default function LoginScreen({ navigation }) {
         // Limpa o formulário e navega para a Home enviando o objeto do usuário (com o id do Firestore)
         setEmail('');
         setSenha('');
-        navigation.navigate('Home', { usuario: usuarioEncontrado });
+        navigation.navigate('CatalogoScreen', { usuario: usuarioEncontrado });
       } else {
         Alert.alert('Erro de Autenticação', 'E-mail ou senha incorretos.');
       }
@@ -38,71 +46,66 @@ export default function LoginScreen({ navigation }) {
   }
 
   return (
-    <View style={styles.container}>
-      <Text style={styles.titulo}>Faça o Login</Text>
-      <Text style={styles.subtitulo}>Informe suas credenciais para acessar</Text>
+    <ImageBackground
+      source={require('../assets/fundo.jpg')}
+      style={styles.background}
+      resizeMode="cover"
+    >
+      <View style={styles.container}>
 
-      <View style={styles.card}>
-        <Text style={styles.label}>E-mail</Text>
-        <TextInput
-          style={styles.input}
-          placeholder="exemplo@email.com"
-          placeholderTextColor="#94A3B8"
-          keyboardType="email-address"
-          autoCapitalize="none"
-          value={email}
-          onChangeText={setEmail}
-        />
+        <View style={styles.card}>
+          <Text style={styles.label}>E-mail</Text>
+          <TextInput
+            style={styles.input}
+            placeholder="exemplo@email.com"
+            placeholderTextColor="#4d4c4c"
+            keyboardType="email-address"
+            autoCapitalize="none"
+            value={email}
+            onChangeText={setEmail}
+          />
 
-        <Text style={styles.label}>Senha</Text>
-        <TextInput
-          style={styles.input}
-          placeholder="Digite sua senha"
-          placeholderTextColor="#94A3B8"
-          secureTextEntry
-          value={senha}
-          onChangeText={setSenha}
-        />
+          <Text style={styles.label}>Senha</Text>
+          <TextInput
+            style={styles.input}
+            placeholder="Digite sua senha"
+            placeholderTextColor="#4d4c4c"
+            secureTextEntry
+            value={senha}
+            onChangeText={setSenha}
+          />
+        </View>
+
+        {/* Botão Principal de Login */}
+        <TouchableOpacity style={styles.botao} onPress={handleLogin}>
+          <Text style={styles.textoBotao}>Entrar</Text>
+        </TouchableOpacity>
+
+        {/* Botão Secundário para criar conta */}
+        <TouchableOpacity 
+          style={styles.botaoCriarConta} 
+          onPress={() => navigation.navigate('Cadastro')}
+        >
+          <Text style={styles.textoCriarConta}>Não tem uma conta? Cadastre-se</Text>
+        </TouchableOpacity>
       </View>
-
-      {/* Botão Principal de Login */}
-      <TouchableOpacity style={styles.botao} onPress={handleLogin}>
-        <Text style={styles.textoBotao}>Entrar</Text>
-      </TouchableOpacity>
-
-      {/* Botão Secundário para criar conta */}
-      <TouchableOpacity 
-        style={styles.botaoCriarConta} 
-        onPress={() => navigation.navigate('Cadastro')}
-      >
-        <Text style={styles.textoCriarConta}>Não tem uma conta? Cadastre-se</Text>
-      </TouchableOpacity>
-    </View>
+    </ImageBackground>
   );
 }
 
 const styles = StyleSheet.create({
+  background: {
+    flex: 1,
+    width: '100%',
+    height: '100%',
+  },
   container: {
     flex: 1,
-    backgroundColor: '#F8FAFC',
     paddingHorizontal: 16,
     justifyContent: 'center',
   },
-  titulo: {
-    fontSize: 28,
-    fontWeight: 'bold',
-    color: '#0F172A',
-    textAlign: 'center',
-  },
-  subtitulo: {
-    fontSize: 14,
-    color: '#64748B',
-    textAlign: 'center',
-    marginBottom: 24,
-    marginTop: 4,
-  },
   card: {
-    backgroundColor: '#FFFFFF',
+    backgroundColor: 'rgba(255, 255, 255, 0.9)',
     padding: 16,
     borderRadius: 8,
     borderWidth: 1,
@@ -112,7 +115,7 @@ const styles = StyleSheet.create({
   label: {
     fontSize: 14,
     fontWeight: '600',
-    color: '#334155',
+    color: '#243d38',
     marginBottom: 6,
   },
   input: {
@@ -128,7 +131,7 @@ const styles = StyleSheet.create({
   },
   botao: {
     height: 48,
-    backgroundColor: '#0284C7',
+    backgroundColor: '#243d38',
     borderRadius: 8,
     justifyContent: 'center',
     alignItems: 'center',
@@ -144,7 +147,7 @@ const styles = StyleSheet.create({
     padding: 8,
   },
   textoCriarConta: {
-    color: '#0284C7',
+    color: '#243d38',
     fontSize: 14,
     fontWeight: '600',
   },
