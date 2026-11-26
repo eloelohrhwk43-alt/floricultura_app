@@ -15,21 +15,17 @@ import { Ionicons } from '@expo/vector-icons';
 import { 
   cadastrarPedidoFirestore as cadastrarPedido, 
   buscarPedidosPorUsuarioFirestore as buscarPedidosPorUsuario, 
-  deletarPedidoPorIdFirestore as deletarPedidoPorId, 
-  atualizarPedidoFirestore as atualizarPedido 
+  deletarPedidoPorIdFirestore as deletarPedidoPorId 
 } from '../firebaseDb';
 
 export default function CadastrarPedidoScreen({ navigation, route }) {
   const userId = route.params?.userId;
 
+  const [nome, setNome] = useState('');
+  const [estoque, setEstoque] = useState('');
   const [descricao, setDescricao] = useState('');
   const [valor, setValor] = useState('');
   const [pedidos, setPedidos] = useState([]);
-
-  // null = Cadastrando | String = ID do documento no Firestore sendo editado
-  const [pedidoEmEdicaoId, setPedidoEmEdicaoId] = useState(null);
-
-  // 2. Estado para controlar o carregamento durante gravação/atualização
   const [salvando, setSalvando] = useState(false);
 
   async function carregarPedidos() {
@@ -46,55 +42,36 @@ export default function CadastrarPedidoScreen({ navigation, route }) {
     carregarPedidos();
   }, [userId]);
 
-  // Prepara o formulário para edição ao clicar no lápis
-  function handleIniciarEdicao(item) {
-    setPedidoEmEdicaoId(item.id);
-    setDescricao(item.descricao);
-    setValor(item.valor.toString());
-  }
-
-  // Cancela o modo de edição e limpa os campos
-  function handleCancelarEdicao() {
-    setPedidoEmEdicaoId(null);
+  function limparFormulario() {
     setDescricao('');
     setValor('');
   }
 
-  // Função unificada para Salvar (CREATE) ou Atualizar (UPDATE) com Loading
   async function handleSalvarPedido() {
     if (!descricao.trim() || !valor.trim()) {
-      Alert.alert('Aviso', 'Por favor, preencha a descrição e o valor.');
+      Alert.alert('Aviso', 'Por favor, preencha o nome do produto e o preço de venda.');
       return;
     }
 
-    setSalvando(true); // Ativa o spinner no botão
+    setSalvando(true);
 
     try {
-      if (pedidoEmEdicaoId) {
-        // --- MODO UPDATE ---
-        await atualizarPedido(pedidoEmEdicaoId, descricao, valor);
-        Alert.alert('Sucesso', 'Pedido atualizado com sucesso!');
-      } else {
-        // --- MODO CREATE ---
-        await cadastrarPedido(descricao, valor, userId);
-        Alert.alert('Sucesso', 'Pedido cadastrado com sucesso!');
-      }
-
-      // Reseta os campos e atualiza a lista
-      handleCancelarEdicao();
+      await cadastrarPedido(descricao.trim(), valor.trim(), userId);
+      Alert.alert('Sucesso', 'Cadastro realizado com sucesso!');
+      limparFormulario();
       await carregarPedidos();
     } catch (error) {
-      console.error('Erro ao salvar/atualizar pedido no Firestore:', error);
-      Alert.alert('Erro', 'Não foi possível salvar as alterações na nuvem.');
+      console.error('Erro ao salvar no Firestore:', error);
+      Alert.alert('Erro', 'Não foi possível salvar na nuvem.');
     } finally {
-      setSalvando(false); // Desativa o spinner ao concluir
+      setSalvando(false);
     }
   }
 
   function handleDeletarPedido(pedidoId, descricaoPedido) {
     Alert.alert(
-      'Excluir Pedido',
-      `Deseja realmente remover o pedido "${descricaoPedido}"?`,
+      'Excluir Registro',
+      `Deseja realmente remover "${descricaoPedido}"?`,
       [
         { text: 'Cancelar', style: 'cancel' },
         {
@@ -103,12 +80,9 @@ export default function CadastrarPedidoScreen({ navigation, route }) {
           onPress: async () => {
             try {
               await deletarPedidoPorId(pedidoId);
-              if (pedidoEmEdicaoId === pedidoId) {
-                handleCancelarEdicao();
-              }
               await carregarPedidos();
             } catch (error) {
-              console.error('Erro ao deletar pedido no Firestore:', error);
+              console.error('Erro ao deletar no Firestore:', error);
             }
           },
         },
@@ -125,32 +99,27 @@ export default function CadastrarPedidoScreen({ navigation, route }) {
   return (
     <ScrollView contentContainerStyle={styles.scrollContainer}>
       <View style={styles.container}>
-        <Text style={styles.titulo}>
-          {pedidoEmEdicaoId ? 'Editar Pedido' : 'Novo Pedido'}
-        </Text>
+        <Text style={styles.titulo}>Novo Cadastro</Text>
         <Text style={styles.subtitulo}>
-          {pedidoEmEdicaoId 
-            ? 'Editando item selecionado' 
-            : `Cadastre pedidos para a conta`
-          }
+          Adicione um novo item para a conta
         </Text>
 
-        {/* --- FORMULÁRIO --- */}
+        {/* --- FORMULÁRIO DE INCLUSÃO --- */}
         <View style={styles.cardFormulario}>
-          <Text style={styles.label}>Descrição do Pedido</Text>
+          <Text style={styles.label}>Nome do produto</Text>
           <TextInput
             style={styles.input}
-            placeholder="Ex: Tênis de Corrida, Caderno..."
+            placeholder="Ex: Buquê de Verão"
             placeholderTextColor="#94A3B8"
-            value={descricao}
-            onChangeText={setDescricao}
+            value={nome}
+            onChangeText={setNome}
             editable={!salvando}
           />
 
-          <Text style={styles.label}>Valor (R$)</Text>
+          <Text style={styles.label}>Preço da Venda</Text>
           <TextInput
             style={styles.input}
-            placeholder="Ex: 150.00"
+            placeholder="Ex: 145.00"
             placeholderTextColor="#94A3B8"
             keyboardType="decimal-pad"
             value={valor}
@@ -158,11 +127,30 @@ export default function CadastrarPedidoScreen({ navigation, route }) {
             editable={!salvando}
           />
 
-          {/* Botão Principal com Spinner */}
+          <Text style={styles.label}>Descrição</Text>
+          <TextInput
+            style={styles.input}
+            placeholder="Ex: Composição detalhada"
+            placeholderTextColor="#94A3B8"
+            value={descricao}
+            onChangeText={setDescricao}
+            editable={!salvando}
+          />
+
+          <Text style={styles.label}>Estoque Atual</Text>
+          <TextInput
+            style={styles.input}
+            placeholder=""
+            placeholderTextColor="#94A3B8"
+            keyboardType="decimal-pad"
+            value={estoque}
+            onChangeText={setEstoque}
+            editable={!salvando}
+          />
+
           <TouchableOpacity 
             style={[
               styles.botao, 
-              pedidoEmEdicaoId && styles.botaoAtualizar,
               salvando && styles.botaoDesabilitado
             ]} 
             onPress={handleSalvarPedido}
@@ -171,29 +159,17 @@ export default function CadastrarPedidoScreen({ navigation, route }) {
             {salvando ? (
               <ActivityIndicator color="#FFFFFF" size="small" />
             ) : (
-              <Text style={styles.textoBotao}>
-                {pedidoEmEdicaoId ? 'ATUALIZAR PEDIDO' : 'SALVAR PEDIDO'}
-              </Text>
+              <Text style={styles.textoBotao}>SALVAR</Text>
             )}
           </TouchableOpacity>
-
-          {/* Exibe botão de cancelar se estiver no modo de edição */}
-          {pedidoEmEdicaoId && !salvando && (
-            <TouchableOpacity 
-              style={styles.botaoCancelarEdicao} 
-              onPress={handleCancelarEdicao}
-            >
-              <Text style={styles.textoCancelarEdicao}>Cancelar Edição</Text>
-            </TouchableOpacity>
-          )}
         </View>
 
-        {/* --- LISTAGEM DE PEDIDOS --- */}
-        <Text style={styles.tituloSecao}>Meus Pedidos Cadastrados ({pedidos.length})</Text>
+        {/* --- LISTAGEM --- */}
+        <Text style={styles.tituloSecao}>Itens Cadastrados ({pedidos.length})</Text>
 
         {pedidos.length === 0 ? (
           <View style={styles.cardVazio}>
-            <Text style={styles.textoVazio}>Nenhum pedido cadastrado ainda.</Text>
+            <Text style={styles.textoVazio}>Nenhum item cadastrado ainda.</Text>
           </View>
         ) : (
           pedidos.map((item) => (
@@ -203,16 +179,7 @@ export default function CadastrarPedidoScreen({ navigation, route }) {
                   <Text style={styles.descricaoPedido}>{item.descricao}</Text>
                 </View>
 
-                {/* Ações: Editar (Lápis) e Deletar (Lixeira) */}
                 <View style={styles.containerAcoes}>
-                  <TouchableOpacity 
-                    onPress={() => handleIniciarEdicao(item)}
-                    style={styles.iconBotao}
-                    disabled={salvando}
-                  >
-                    <Ionicons name="pencil" size={18} color="#0284C7" />
-                  </TouchableOpacity>
-
                   <TouchableOpacity 
                     onPress={() => handleDeletarPedido(item.id, item.descricao)}
                     style={styles.iconBotao}
@@ -270,7 +237,7 @@ const styles = StyleSheet.create({
     marginBottom: 20,
     marginTop: 4,
   },
- cardFormulario: {
+  cardFormulario: {
     backgroundColor: '#FFFFFF',
     padding: 18,
     borderRadius: 8,
@@ -303,9 +270,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginTop: 4,
   },
-  botaoAtualizar: {
-    backgroundColor: '#16A34A',
-  },
   botaoDesabilitado: {
     opacity: 0.7,
   },
@@ -313,15 +277,6 @@ const styles = StyleSheet.create({
     color: '#FFFFFF',
     fontSize: 15,
     fontWeight: 'bold',
-  },
-  botaoCancelarEdicao: {
-    alignItems: 'center',
-    paddingTop: 12,
-  },
-  textoCancelarEdicao: {
-    color: '#EF4444',
-    fontSize: 14,
-    fontWeight: '600',
   },
   tituloSecao: {
     fontSize: 18,
@@ -380,7 +335,7 @@ const styles = StyleSheet.create({
   },
   detalhesPedido: {
     flexDirection: 'row',
-    justifyContent: 'space-between', 
+    justifyContent: 'space-between',
     alignItems: 'center',
   },
   valorPedido: {

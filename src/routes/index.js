@@ -9,6 +9,8 @@ import CadastrarPedidoScreen from '../CadastrarPedidos';
 import CadastroScreen from '../CadastroScreen';
 import SplashScreen from '../SplashScreen'; 
 import CatalogoScreen from '../CatalogoScreen';
+import CadastrarProdutoScreen from '../CadastrarProdutoScreen';
+import CarrinhoScreen from '../CarrinhoScreen';
 
 const Stack = createNativeStackNavigator();
 
@@ -28,16 +30,27 @@ export default function Routes() {
         headerTitleAlign: 'center',
       }}
     >
-
-       <Stack.Screen
+      <Stack.Screen
         name="SplashScreen"
         component={SplashScreen}
-         options={{ headerShown: false }}
+        options={{ headerShown: false }}
       />
 
       <Stack.Screen
         name="CadastroScreen"
         component={CadastroScreen}
+        options={{ headerShown: false }}
+      />
+
+      <Stack.Screen
+        name="CadastrarProdutoScreen"
+        component={CadastrarProdutoScreen}
+        options={{ headerShown: false }}
+      />
+
+      <Stack.Screen
+        name="Carrinho"
+        component={CarrinhoScreen}
         options={{ headerShown: false }}
       />
 
@@ -54,41 +67,40 @@ export default function Routes() {
         }}
       />
 
-      {/* Tela Home com envio do userId para a UserScreen */}
+      {/* Tela Home com envio do userId para a UserScreen e CadastrarPedidoScreen */}
       <Stack.Screen
         name="CatalogoScreen"
         component={CatalogoScreen}
         options={({ navigation, route }) => {
-          // Captura o usuario enviado pela LoginScreen
-          //const usuarioLogado = route.params?.usuario;
-
           return {
             title: 'Painel Principal',
-            headerRight: () => (
-              <View style={styles.headerAcoes}>
-                {/* Repassa o userId recebido para a UserScreen */}
-                <TouchableOpacity 
-                  onPress={() => navigation.navigate('UserScreen', { userId: usuarioLogado?.id })}
-                  style={styles.iconBotao}
-                >
-                  <Image
-                    source={require('../../assets/user.png')}
-                    style={styles.iconeAsset}
-                  />
-                </TouchableOpacity>
+            headerRight: () => {
+              const userId = route.params?.usuario?.id ?? route.params?.userId;
 
-                <TouchableOpacity onPress={() => alert('Home')} style={styles.iconBotao}>
-                  <Ionicons name="home" size={22} color="#FFFFFF" />
-                </TouchableOpacity>
+              return (
+                <View style={styles.headerAcoes}>
+                  <TouchableOpacity 
+                    onPress={() => navigation.navigate('UserScreen', { userId })}
+                    style={styles.iconBotao}
+                  >
+                    <Image
+                      source={require('../../assets/user.png')}
+                      style={styles.iconeAsset}
+                    />
+                  </TouchableOpacity>
 
-                <TouchableOpacity onPress={() => alert('Notificações')} style={styles.iconBotao}>
-                  <Image
-                    source={require('../../assets/gear.png')}
-                    style={styles.iconeAsset}
-                  />
-                </TouchableOpacity>
-              </View>
-            ),
+                  <TouchableOpacity 
+                    onPress={() => navigation.navigate('Carrinho', { userId })}
+                    style={styles.iconBotao}
+                  >
+                    <Image
+                      source={require('../../assets/carrinho.png')}
+                      style={styles.iconeAsset}
+                    />
+                  </TouchableOpacity>
+                </View>
+              );
+            },
           };
         }}
       />
@@ -100,13 +112,12 @@ export default function Routes() {
         options={{ title: 'Meu Perfil' }}
       />
 
-         {/* Tela de Cadastro de pedidos */}
+      {/* Tela de Cadastro de pedidos */}
       <Stack.Screen
-      name="CadastrarPedidoScreen"
-      component={CadastrarPedidoScreen}
-      options={{ title: 'Cadastrar Pedido' }}
+        name="CadastrarPedidoScreen"
+        component={CadastrarPedidoScreen}
+        options={{ title: 'Cadastrar Pedido' }}
       />
-
     </Stack.Navigator>
   );
 }
