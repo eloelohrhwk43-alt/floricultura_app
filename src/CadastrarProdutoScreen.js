@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   StyleSheet,
   Text,
@@ -25,6 +25,19 @@ const CATEGORIAS = [
 ];
 
 export default function CadastrarProdutoScreen({ navigation, route }) {
+
+const isAdmin =
+    (route.params?.tipoUsuario || route.params?.usuario?.tipo) === 'admin';
+
+
+  useEffect(() => {
+    if (!isAdmin) {
+      Alert.alert('Acesso Restrito', 'Apenas administradores podem cadastrar produtos.');
+      navigation.goBack();
+    }
+  }, [isAdmin, navigation]);
+
+
   const userId = route.params?.userId || route.params?.usuario?.id;
   const [nome, setNome] = useState('');
   const [descricao, setDescricao] = useState('');

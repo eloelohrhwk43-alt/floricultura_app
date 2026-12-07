@@ -6,18 +6,22 @@ import {
   TouchableOpacity,
   Image,
   FlatList,
+  ScrollView,
   Alert,
   ActivityIndicator,
+  TextInput,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
 import { Ionicons } from '@expo/vector-icons';
+import AntDesign from '@expo/vector-icons/AntDesign';
 
 import {
-  cadastrarPedidoFirestore as cadastrarPedido,
+  adicionarItemCarrinhoFirestore as cadastrarPedido,
   buscarTodosProdutosFirestore,
   obterImagemAutomatica,
 } from '../firebaseDb';
+
 
 // Imagem padrão caso o produto cadastrado no Firestore ainda não possua URL de foto
 const IMAGEM_PADRAO = {
@@ -25,11 +29,31 @@ const IMAGEM_PADRAO = {
 };
 
 export default function CatalogoScreen({ navigation, route }) {
-  const userId = route.params?.userId || route.params?.usuario?.id;
-
+  const usuario = route.params?.usuario;
+  const userId = route.params?.userId || usuario?.id;
+  const isAdmin = (route.params?.tipoUsuario || usuario?.tipo) === 'admin';
   const [produtos, setProdutos] = useState([]);
   const [carregandoLista, setCarregandoLista] = useState(true);
   const [adicionandoId, setAdicionandoId] = useState(null);
+  const [categoriaFiltro, setCategoriaFiltro] = useState('Todas');
+  const [buscaNome, setBuscaNome] = useState('');
+
+  const CATEGORIAS_FILTRO = [
+    'Todas',
+    'Flores Corte',
+    'Buquês',
+    'Orquídeas',
+    'Arranjos',
+  'Plantas Ornamentais',
+];
+  const [categoriaSelecionada, setCategoriaSelecionada] = useState('Todas');
+
+  // Filtra os produtos conforme o Chip selecionado
+  const produtosFiltrados =
+    categoriaSelecionada === 'Todas'
+      ? produtos
+      : produtos.filter((item) => item.categoria === categoriaSelecionada);
+      
 
   // Recarrega os produtos do Firestore sempre que a tela entrar em foco
   useFocusEffect(
@@ -72,7 +96,7 @@ export default function CatalogoScreen({ navigation, route }) {
     try {
       const precoFinal = Number(produto.precoVenda ?? produto.preco ?? 0);
       await cadastrarPedido(produto.nome, precoFinal, userId);
-      Alert.alert('Adicionado!', `"${produto.nome}" foi adicionado aos seus pedidos.`);
+      Alert.alert('Adicionado!', `"${produto.nome}" foi adicionado ao carrinho.`);
     } catch (error) {
       console.error('Erro ao adicionar flor ao pedido:', error);
       Alert.alert('Erro', 'Não foi possível adicionar o item.');
@@ -133,13 +157,80 @@ export default function CatalogoScreen({ navigation, route }) {
 
         <Text style={styles.titulo}>Catálogo de Flores</Text>
 
-        <TouchableOpacity
-          style={styles.botaoNovoProduto}
-          onPress={() => navigation.navigate('CadastrarProdutoScreen', { userId })}
-          activeOpacity={0.8}
+        <View style={styles.acoesHeader}>
+          <TouchableOpacity
+            style={styles.botaoNovoProduto}
+            onPress={() => navigation.navigate('Carrinho', { userId })}
+            activeOpacity={0.8}
+          >
+            <Ionicons name="cart-outline" size={20} color="#FFFFFF" />
+          </TouchableOpacity>
+
+<TouchableOpacity
+            style={styles.botaoNovoProduto}
+            onPress={() => navigation.navigate('UserScreen', { userId })}
+            activeOpacity={0.8}
+          >
+            <AntDesign name="user" size={20} color="#FFFFFF" />
+          </TouchableOpacity>
+
+          {isAdmin && (
+  <TouchableOpacity
+    style={styles.botaoNovoProduto}
+    onPress={() =>
+      navigation.navigate('ManagerScreen', {
+        userId,
+        usuario,
+        tipoUsuario: route.params?.tipoUsuario || usuario?.tipo,
+      })
+    }
+    activeOpacity={0.8}
+  >
+    <Ionicons name="settings-outline" size={20} color="#FFFFFF" />
+  </TouchableOpacity>
+)}
+        </View>
+      </View>
+            {/* Barra horizontal de Chips de Categoria */}
+      <View style={styles.chipsWrapper}>
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.chipsContainer}
         >
-          <Ionicons name="add" size={22} color="#FFFFFF" />
-        </TouchableOpacity>
+          {CATEGORIAS_FILTRO.map((cat) => {
+            const ativo = categoriaSelecionada === cat;
+            return (
+              <TouchableOpacity
+                key={cat}
+                style={[styles.chip, ativo && styles.chipAtivo]}
+                onPress={() => setCategoriaSelecionada(cat)}
+                activeOpacity={0.8}
+              >
+                <Text style={[styles.chipTexto, ativo && styles.chipTextoAtivo]}>
+                  {cat}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
+        </ScrollView>
+      </View>
+
+{/* Barra de Pesquisa por Nome do Produto */}
+      <View style={styles.searchContainer}>
+        <Ionicons name="search-outline" size={20} color="#6B6860" />
+        <TextInput
+          style={styles.searchInput}
+          placeholder="Pesquisar produto por nome..."
+          placeholderTextColor="#8C8980"
+          value={buscaNome}
+          onChangeText={setBuscaNome}
+        />
+        {buscaNome.length > 0 && (
+          <TouchableOpacity onPress={() => setBuscaNome('')}>
+            <Ionicons name="close-circle" size={20} color="#8C8980" />
+          </TouchableOpacity>
+        )}
       </View>
 
       {carregandoLista ? (
@@ -149,7 +240,7 @@ export default function CatalogoScreen({ navigation, route }) {
         </View>
       ) : (
         <FlatList
-          data={produtos}
+          data={produtosFiltrados}
           keyExtractor={(item) => item.id}
           renderItem={renderItem}
           numColumns={2}
@@ -179,6 +270,11 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingHorizontal: 16,
     paddingVertical: 14,
+  },
+  acoesHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
   },
   botaoVoltar: {
     padding: 4,
@@ -263,4 +359,51 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+    chipsWrapper: {
+    marginBottom: 14,
+  },
+  chipsContainer: {
+    paddingHorizontal: 14,
+    gap: 8,
+  },
+  chip: {
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    borderRadius: 999,
+    borderWidth: 1.5,
+    borderColor: '#2D4C39',
+    backgroundColor: 'transparent',
+  },
+  chipAtivo: {
+    backgroundColor: '#2D4C39',
+  },
+  chipTexto: {
+    fontSize: 13.5,
+    fontWeight: '600',
+    color: '#2D4C39',
+  },
+  chipTextoAtivo: {
+    color: '#FFFFFF',
+  },
+  searchContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#FAF9F5',
+    borderWidth: 1,
+    borderColor: '#DED9CE',
+    borderRadius: 16,
+    marginHorizontal: 14,
+    marginBottom: 12,
+    paddingHorizontal: 12,
+    height: 44,
+    gap: 8,
+  },
+  searchInput: {
+    flex: 1,
+    fontSize: 14,
+    color: '#1C1C1C',
+    paddingVertical: 0,
+  },
+
+
 });

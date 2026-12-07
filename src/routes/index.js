@@ -11,6 +11,7 @@ import SplashScreen from '../SplashScreen';
 import CatalogoScreen from '../CatalogoScreen';
 import CadastrarProdutoScreen from '../CadastrarProdutoScreen';
 import CarrinhoScreen from '../CarrinhoScreen';
+import ManagerScreen from '../ManagerScreen';
 
 const Stack = createNativeStackNavigator();
 
@@ -55,54 +56,22 @@ export default function Routes() {
       />
 
       <Stack.Screen
+        name="ManagerScreen"
+        component={ManagerScreen}
+        options={{ headerShown: false }}
+      />
+
+      <Stack.Screen
         name="Login"
         component={LoginScreen}
-        options={{
-          headerTitle: () => (
-            <View style={styles.headerTituloContainer}>
-              <Ionicons name="lock-closed-outline" size={20} color="#FFFFFF" />
-              <Text style={styles.headerTexto}>Área de Login</Text>
-            </View>
-          ),
-        }}
+        options={{headerShown: false }}
       />
 
       {/* Tela Home com envio do userId para a UserScreen e CadastrarPedidoScreen */}
       <Stack.Screen
         name="CatalogoScreen"
         component={CatalogoScreen}
-        options={({ navigation, route }) => {
-          return {
-            title: 'Painel Principal',
-            headerRight: () => {
-              const userId = route.params?.usuario?.id ?? route.params?.userId;
-
-              return (
-                <View style={styles.headerAcoes}>
-                  <TouchableOpacity 
-                    onPress={() => navigation.navigate('UserScreen', { userId })}
-                    style={styles.iconBotao}
-                  >
-                    <Image
-                      source={require('../../assets/user.png')}
-                      style={styles.iconeAsset}
-                    />
-                  </TouchableOpacity>
-
-                  <TouchableOpacity 
-                    onPress={() => navigation.navigate('Carrinho', { userId })}
-                    style={styles.iconBotao}
-                  >
-                    <Image
-                      source={require('../../assets/carrinho.png')}
-                      style={styles.iconeAsset}
-                    />
-                  </TouchableOpacity>
-                </View>
-              );
-            },
-          };
-        }}
+        options={({ headerShown: false})}
       />
 
       {/* Tela de Perfil */}

@@ -70,14 +70,7 @@ export default function UserScreen({ navigation, route }) {
           <Text style={styles.tituloCard}>Informações do Registro</Text>
 
           <View style={styles.itemDado}>
-            <Text style={styles.label}>ID do Documento:</Text>
-            <Text style={styles.valor}>{usuario?.id || 'N/A'}</Text>
-          </View>
-
-          <View style={styles.divisor} />
-
-          <View style={styles.itemDado}>
-            <Text style={styles.label}>Nome Completo:</Text>
+            <Text style={styles.label}>Nome</Text>
             <Text style={styles.valor}>{usuario?.nome || 'Não informado'}</Text>
           </View>
 
@@ -91,23 +84,17 @@ export default function UserScreen({ navigation, route }) {
           <View style={styles.divisor} />
 
           <View style={styles.itemDado}>
-            <Text style={styles.label}>Idade:</Text>
-            <Text style={styles.valor}>{usuario?.idade ? `${usuario.idade} anos` : 'Não informada'}</Text>
-          </View>
-
-          <View style={styles.divisor} />
-
-          <View style={styles.itemDado}>
-            <Text style={styles.label}>Peso:</Text>
-            <Text style={styles.valor}>{usuario?.peso ? `${usuario.peso} kg` : 'Não informado'}</Text>
-          </View>
-
-          <View style={styles.divisor} />
-
-          <View style={styles.itemDado}>
             <Text style={styles.label}>Cadastrado em:</Text>
             {/* Atualizado para 'criadoEm' alinhado ao campo gravado no Firestore */}
             <Text style={styles.valor}>{formatarData(usuario?.criadoEm)}</Text>
+          </View>
+
+          <View style={styles.divisor} />
+
+          <View style={styles.itemDado}>
+            <Text style={styles.label}>ID do Documento:</Text>
+            <Text style={styles.valor}>{usuario?.id || 'N/A'}</Text>
+
           </View>
         </View>
 
@@ -152,7 +139,7 @@ const styles = StyleSheet.create({
     height: 100,
     borderRadius: 50,
     borderWidth: 3,
-    borderColor: '#0284C7',
+    borderColor: '#f8f8f8',
     marginBottom: 12,
   },
   nomeHeader: {
@@ -181,7 +168,7 @@ const styles = StyleSheet.create({
   tituloCard: {
     fontSize: 18,
     fontWeight: 'bold',
-    color: '#0284C7',
+    color: '#110505',
     marginBottom: 16,
   },
   itemDado: {

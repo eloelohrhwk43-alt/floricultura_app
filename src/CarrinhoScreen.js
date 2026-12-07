@@ -15,8 +15,9 @@ import { Ionicons } from '@expo/vector-icons';
 import * as Clipboard from 'expo-clipboard';
 
 import {
-  buscarPedidosPorUsuarioFirestore as buscarPedidosPorUsuario,
-  deletarPedidoPorIdFirestore as deletarPedidoPorId,
+  buscarCarrinhoPorUsuarioFirestore as buscarPedidosPorUsuario,
+  deletarItemCarrinhoFirestore as deletarPedidoPorId,
+  cadastrarPedidoFirestore,
 } from '../firebaseDb';
 
 const CHAVE_PIX = 'floricultura@contato.com.br';
@@ -26,6 +27,9 @@ export default function CarrinhoScreen({ navigation, route }) {
 
   const [pedidos, setPedidos] = useState([]);
   const [carregando, setCarregando] = useState(true);
+  const [finalizando, setFinalizando] = useState(false);
+
+  const [endereco, setEndereco] = useState('');
   const [formaPagamento, setFormaPagamento] = useState('pix'); // 'pix' ou 'dinheiro'
   const [trocoPara, setTrocoPara] = useState('');
   const [pixCopiado, setPixCopiado] = useState(false);
@@ -93,7 +97,12 @@ export default function CarrinhoScreen({ navigation, route }) {
     0
   );
 
-  function handleFinalizarPedido() {
+  async function handleFinalizarPedido() {
+    if (!endereco.trim()) {
+      Alert.alert('Endereço obrigatório', 'Informe o endereço de entrega para continuar.');
+      return;
+    }
+
     if (formaPagamento === 'dinheiro' && trocoPara.trim() !== '') {
       const valorTroco = parseFloat(trocoPara.replace(',', '.'));
       if (isNaN(valorTroco) || valorTroco < valorTotal) {
@@ -114,12 +123,52 @@ export default function CarrinhoScreen({ navigation, route }) {
         : 'Dinheiro (Sem troco)';
     }
 
-    Alert.alert(
-      'Pedido Confirmado!',
-      `Pagamento: ${detalhePagamento}\nTotal: R$ ${valorTotal
-        .toFixed(2)
-        .replace('.', ',')}\nSeu pedido foi enviado para preparo.`
-    );
+    setFinalizando(true);
+
+    try {
+      // 1. Monta a lista de itens do pedido consolidado
+      const itensDoPedido = pedidos.map((item) => ({
+        descricao: item.descricao,
+        valor: Number(item.valor) || 0,
+      }));
+
+      // 2. Salva o pedido completo no Firestore
+      await cadastrarPedidoFirestore({
+        itens: itensDoPedido,
+        valor: valorTotal,
+        usuarioId: userId,
+        formaPagamento: detalhePagamento,
+        status: 'pendente',
+        endereco: endereco.trim(),
+      });
+
+      // 3. Limpa os itens do carrinho no Firestore
+      await Promise.all(pedidos.map((item) => deletarPedidoPorId(item.id)));
+
+      // 4. Zera os estados locais
+      setPedidos([]);
+      setEndereco('');
+      setTrocoPara('');
+
+      Alert.alert(
+        'Pedido Confirmado!',
+        `Pagamento: ${detalhePagamento}\nEntrega: ${endereco.trim()}\nTotal: R$ ${valorTotal
+          .toFixed(2)
+          .replace('.', ',')}\nSeu pedido está sendo preparado.`,
+        [
+          {
+            text: 'OK',
+            onPress: () => navigation.navigate('CatalogoScreen', { userId }),
+          },
+        ],
+        { cancelable: false }
+      );
+    } catch (error) {
+      console.error('Erro ao finalizar pedido no Firestore:', error);
+      Alert.alert('Erro', 'Não foi possível finalizar o pedido. Tente novamente.');
+    } finally {
+      setFinalizando(false);
+    }
   }
 
   return (
@@ -129,6 +178,7 @@ export default function CarrinhoScreen({ navigation, route }) {
         <TouchableOpacity
           onPress={() => navigation.goBack()}
           style={styles.botaoVoltarHeader}
+          disabled={finalizando}
         >
           <Ionicons name="arrow-back" size={24} color="#2D4C39" />
         </TouchableOpacity>
@@ -163,37 +213,57 @@ export default function CarrinhoScreen({ navigation, route }) {
                 </TouchableOpacity>
               </View>
             ) : (
-              pedidos.map((item) => (
-                <View key={item.id} style={styles.cardPedido}>
-                  <View style={styles.headerPedido}>
-                    <Text style={styles.descricaoPedido}>{item.descricao}</Text>
+              <>
+                {pedidos.map((item) => (
+                  <View key={item.id} style={styles.cardPedido}>
+                    <View style={styles.headerPedido}>
+                      <Text style={styles.descricaoPedido}>
+                        {item.descricao}
+                      </Text>
 
-                    <TouchableOpacity
-                      onPress={() =>
-                        handleDeletarPedido(item.id, item.descricao)
-                      }
-                      style={styles.iconBotao}
-                    >
-                      <Ionicons
-                        name="trash-outline"
-                        size={20}
-                        color="#DC2626"
-                      />
-                    </TouchableOpacity>
+                      <TouchableOpacity
+                        onPress={() =>
+                          handleDeletarPedido(item.id, item.descricao)
+                        }
+                        style={styles.iconBotao}
+                        disabled={finalizando}
+                      >
+                        <Ionicons
+                          name="trash-outline"
+                          size={20}
+                          color="#DC2626"
+                        />
+                      </TouchableOpacity>
+                    </View>
+
+                    <View style={styles.divisor} />
+
+                    <View style={styles.detalhesPedido}>
+                      <Text style={styles.valorPedido}>
+                        R$ {Number(item.valor).toFixed(2).replace('.', ',')}
+                      </Text>
+                      <Text style={styles.dataPedido}>
+                        {formatarData(item.criadoEm)}
+                      </Text>
+                    </View>
                   </View>
+                ))}
 
-                  <View style={styles.divisor} />
-
-                  <View style={styles.detalhesPedido}>
-                    <Text style={styles.valorPedido}>
-                      R$ {Number(item.valor).toFixed(2).replace('.', ',')}
-                    </Text>
-                    <Text style={styles.dataPedido}>
-                      {formatarData(item.criadoEm)}
-                    </Text>
-                  </View>
+                {/* Card de Endereço de Entrega */}
+                <View style={styles.cardEndereco}>
+                  <Text style={styles.tituloSecaoCard}>
+                    Endereço de Entrega
+                  </Text>
+                  <TextInput
+                    style={styles.inputEndereco}
+                    placeholder="Rua, número, bairro e complemento..."
+                    placeholderTextColor="#8C8980"
+                    value={endereco}
+                    onChangeText={setEndereco}
+                    editable={!finalizando}
+                  />
                 </View>
-              ))
+              </>
             )}
           </ScrollView>
 
@@ -209,6 +279,7 @@ export default function CarrinhoScreen({ navigation, route }) {
                     formaPagamento === 'pix' && styles.pagamentoOpcaoAtiva,
                   ]}
                   onPress={() => setFormaPagamento('pix')}
+                  disabled={finalizando}
                   activeOpacity={0.8}
                 >
                   <Ionicons
@@ -232,6 +303,7 @@ export default function CarrinhoScreen({ navigation, route }) {
                     formaPagamento === 'dinheiro' && styles.pagamentoOpcaoAtiva,
                   ]}
                   onPress={() => setFormaPagamento('dinheiro')}
+                  disabled={finalizando}
                   activeOpacity={0.8}
                 >
                   <Ionicons
@@ -289,6 +361,7 @@ export default function CarrinhoScreen({ navigation, route }) {
                       keyboardType="decimal-pad"
                       value={trocoPara}
                       onChangeText={setTrocoPara}
+                      editable={!finalizando}
                     />
                   </View>
                 </View>
@@ -302,11 +375,21 @@ export default function CarrinhoScreen({ navigation, route }) {
               </View>
 
               <TouchableOpacity
-                style={styles.botaoFinalizar}
+                style={[
+                  styles.botaoFinalizar,
+                  finalizando && styles.botaoDesabilitado,
+                ]}
                 onPress={handleFinalizarPedido}
+                disabled={finalizando}
                 activeOpacity={0.85}
               >
-                <Text style={styles.textoBotaoFinalizar}>Finalizar Pedido</Text>
+                {finalizando ? (
+                  <ActivityIndicator color="#FFFFFF" />
+                ) : (
+                  <Text style={styles.textoBotaoFinalizar}>
+                    Finalizar Pedido
+                  </Text>
+                )}
               </TouchableOpacity>
             </View>
           )}
@@ -422,6 +505,30 @@ const styles = StyleSheet.create({
   dataPedido: {
     fontSize: 12,
     color: '#8C8980',
+  },
+  cardEndereco: {
+    backgroundColor: '#FAF9F5',
+    padding: 16,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: '#DED9CE',
+    marginTop: 4,
+  },
+  tituloSecaoCard: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#2C2C2C',
+    marginBottom: 8,
+  },
+  inputEndereco: {
+    backgroundColor: '#F6F4EE',
+    borderWidth: 1,
+    borderColor: '#CFC9BD',
+    borderRadius: 12,
+    paddingHorizontal: 12,
+    height: 44,
+    fontSize: 14,
+    color: '#1C1C1C',
   },
   footerTotal: {
     backgroundColor: '#FAF9F5',
@@ -550,6 +657,9 @@ const styles = StyleSheet.create({
     borderRadius: 25,
     justifyContent: 'center',
     alignItems: 'center',
+  },
+  botaoDesabilitado: {
+    opacity: 0.7,
   },
   textoBotaoFinalizar: {
     color: '#FFFFFF',
